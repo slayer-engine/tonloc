@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>ton-loc · review</title>
+<style>
+*{box-sizing:border-box}body{background:#14131c;color:#ede9db;font:16px/1.45 system-ui;margin:2vw}
+header,nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}header{margin-bottom:1rem}
+strong{font:bold 2rem Georgia;color:#ffc85d}main{display:grid;grid-template-columns:2fr 1fr;gap:2vw}
+video{width:100%;max-height:59vh;background:#090811;border-radius:8px}button,textarea{font:inherit;color:inherit;background:#292639;border:0;border-radius:6px;padding:.55rem;cursor:pointer}
+button:hover,button:focus-visible,.on{background:#52426a}textarea{width:100%;cursor:text;margin:.6rem 0}
+#lines{height:81vh;overflow:auto}#lines button{width:100%;text-align:left;margin-bottom:.25rem}
+time,output{font:1rem monospace;color:#8bdbce}#active{min-height:3.5rem;margin:1rem 0}
+@media(max-width:760px){main{display:block}#lines{height:35vh}}
+</style>
+<header><strong>ton-loc</strong> {{.Media}} · review copy <button id="export">Export notes</button></header>
+<main><section><video id="player" src="{{.MediaURL}}" controls preload="metadata"></video>
+<div id="active"></div>
+<nav><button id="mark">Mark start</button><output id="stamp">Point at playhead</output><button id="reset">Clear start</button></nav>
+<textarea id="entry" placeholder="Describe the edit" aria-label="Review note"></textarea>
+<nav><button id="add">Save note</button><output id="status"></output></nav>
+<p>Notes stay in this browser when storage is available. Export a copy before changing cuts.</p>
+</section><aside><nav><button id="captions">Captions</button><button id="notes">Notes</button></nav><div id="lines"></div></aside></main>
+<script>
+const el=id=>document.getElementById(id),player=el('player'),captions={{.Captions}}||[],initial={{.Notes}}||[];
+let notes=initial,at=null,showing=false;
+const key='tonloc:'+location.pathname+':'+player.src;
+try{notes=JSON.parse(localStorage.getItem(key))||initial}catch{}
+const clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
+function show(list){showing=list;el('lines').replaceChildren();
+ (list?notes:captions).forEach((item,i)=>{
+ let b=document.createElement('button'),stamp=document.createElement('time'),t=item.start??item.time;
+ stamp.textContent=clock(t)+(list&&item.end!=null?' – '+clock(item.end):'')+' ';
+ b.append(stamp,item.text);b.onclick=()=>{player.currentTime=t;player.pause()};el('lines').append(b);
+ if(list){const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{notes.splice(i,1);persist()};el('lines').append(del)}
+ })}
+function persist(){try{localStorage.setItem(key,JSON.stringify(notes));el('status').textContent='Saved locally'}catch{el('status').textContent='Export to keep changes'}show(true)}
+el('captions').onclick=()=>show(false);el('notes').onclick=()=>show(true);
+el('mark').onclick=()=>{at=player.currentTime;el('stamp').textContent=clock(at)};
+el('reset').onclick=()=>{at=null;el('stamp').textContent='Point at playhead'};
+el('add').onclick=()=>{const text=el('entry').value.trim(),t=player.currentTime;if(!text)return;
+ notes.push({time:Math.min(at??t,t),end:at===null?null:Math.max(at,t),text,created_at:new Date().toISOString()});
+ el('entry').value='';el('reset').click();persist()};
+el('export').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));link.download='notes.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
+player.ontimeupdate=()=>{const t=player.currentTime,i=captions.findIndex(c=>c.start<=t&&t<c.end);
+ el('active').textContent=captions[i]?.text||'';if(!showing){el('lines').querySelector('.on')?.classList.remove('on');el('lines').children[i]?.classList.add('on')}};
+show(false)
+</script></html>

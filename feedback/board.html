@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review • Ton-loc</title>
+<style>
+body{background:#161227;color:#fff4ed;font:17px/1.55 system-ui;max-width:72rem;margin:auto;padding:2rem}
+header,form{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+strong{color:#ffbefa;font-size:1.6rem;margin-right:auto}
+input,button,select{color:inherit;background:#36274e;border:1px solid #795b90;padding:.6rem;font:inherit;border-radius:.55rem}
+button{cursor:pointer;color:#7bf2fa}button:hover{background:#513869}
+input{flex:1;min-width:10rem}video,img,audio{width:100%;max-height:59vh;object-fit:contain}
+main{margin:1.25rem 0}ol{padding:0;list-style:none}li{border-top:1px solid #493752;padding:.7rem 0;overflow-wrap:anywhere}output,code{color:#e7ace4}
+</style>
+<header><strong>ton-loc / review</strong><select aria-label="Media"></select><code></code></header>
+<main></main>
+<form><button id="mark" type="button">Mark in</button><input placeholder="Feedback at the playhead" aria-label="Feedback">
+<button value="note">Note</button><button value="keep">Keep</button><button value="redo">Redo</button><button value="clear">Clear decision</button></form>
+<output role="status"></output><ol></ol>
+<script>
+const $=s=>document.querySelector(s), select=$('select'), input=$('input'), mark=$('#mark'), statusLine=$('output')
+let items, item, player, start
+async function api(url,opts){
+ const r=await fetch(url,opts)
+ if(!r.ok)throw Error(await r.text())
+ return r.text()
+}
+function report(e){statusLine.textContent=e.message}
+async function list(active){
+ const raw=await api('/api/feedback/'+active.id)
+ if(active!==item)return
+ $('ol').replaceChildren()
+ for(const row of raw.trim().split('\n').filter(Boolean).map(JSON.parse).reverse()){
+  if(row.revision!==item.revision)throw Error('Revision changed. Reload this page.')
+  const li=document.createElement('li')
+  if(row.time!=null){
+   const seek=document.createElement('button')
+   seek.textContent=row.time.toFixed(2)+(row.end!=null?' – '+row.end.toFixed(2):'')+' s'
+   seek.onclick=()=>{player.pause();player.currentTime=row.time}
+   li.append(seek)
+  }
+  li.append('  '+row.kind+'  '+(row.text||'')+'  ·  '+new Date(row.created).toLocaleString())
+  $('ol').append(li)
+ }
+}
+function show(){
+ item=items[select.selectedIndex]
+ $('code').textContent=item.revision.slice(0,10)
+ const image=item.type.startsWith('image/')
+ player=document.createElement(image?'img':item.type.startsWith('audio/')?'audio':'video')
+ player.controls=true
+ player.onerror=()=>{if(player.error||!player.naturalWidth)statusLine.textContent='Cannot load this revision. Check the file or restart the server.'}
+ player.src='/media/'+item.id+'/'+item.revision
+ $('main').replaceChildren(player)
+ mark.hidden=image;start=undefined;mark.textContent='Mark in'
+ $('ol').replaceChildren();input.value='';statusLine.textContent=''
+ list(item).catch(report)
+}
+mark.onclick=()=>{start=start==null?player.currentTime:undefined;mark.textContent=start==null?'Mark in':'Cancel '+start.toFixed(2)+' s'}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const current=item, kind=e.submitter?.value||'note', text=input.value
+ const data={revision:item.revision,kind,text}
+ if(kind==='note'&&!mark.hidden){data.time=start??player.currentTime;if(start!=null)data.end=player.currentTime}
+ try{
+  await api('/api/feedback/'+item.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  if(current!==item)return
+  if(input.value===text)input.value=''
+  start=undefined;mark.textContent='Mark in';statusLine.textContent='Saved'
+  await list(item)
+ }catch(err){report(err)}
+}
+select.onchange=show
+api('/api/items').then(raw=>{items=JSON.parse(raw);for(const i of items)select.add(new Option(i.id));show()}).catch(report)
+</script>

@@ -1,0 +1,18 @@
+fingerprint 2
+commit bef7395ed37e0cc2b8a338500d0d806651c19bb8
+tree 17912a0e4544430621f892773c075c201eea6dad
+dirty false
+package . code 1252 tests 789 statements 681 covered 492 coverage 72.2 declared 12 packages-passed 1
+package cmd/tonloc code 84 tests 51 statements 42 covered 30 coverage 71.4 declared 2 packages-passed 1
+package feedback code 317 tests 172 statements 159 covered 145 coverage 91.2 declared 5 packages-passed 1
+package internal/cards code 1465 tests 322 statements 719 covered 619 coverage 86.1 declared 12 packages-passed 1
+package pace code 175 tests 91 statements 72 covered 68 coverage 94.4 declared 5 packages-passed 1
+total code 3293 tests 1425 statements 1673 covered 1354 coverage 80.9 declared 36 packages-passed 5 packages 5
+sha256 862cd8e487cac79f58934e9be46f5ddbbe9f5013f5ce36782dd8c4bedff31f55
+
+unhashed
+timing . 2.555s
+timing cmd/tonloc 0.283s
+timing feedback (cached)
+timing internal/cards 0.584s
+timing pace (cached)

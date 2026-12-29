@@ -1,0 +1,9 @@
+house: slayer-engine
+name: ton lōc
+tagline:
+  - the podcast engine for slayer
+  - i got it goin' on babygirl
+tags: [go, narration, editing, film]
+scene: doc/assets/banner/banner.yaml
+camera: banner
+banner: doc/assets/banner.png

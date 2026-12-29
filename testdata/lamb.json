@@ -1,0 +1,10 @@
+{
+  "Sources":"sources/*.txt",
+  "Palette":["aec8f0","e8c24e","86d2c4","f0b89c","dcbcf0"],
+  "HostIndex":2,"AccentIndex":3,"Cell":[6,8],
+  "Pace":{"Letter":0.0758,"Comma":0.0831,"Sentence":0.1896},
+  "Scripts":["script.md","more.md"],
+  "Thresholds":[{"Count":12,"Limit":0.05},{"Count":6,"Limit":0.2}],
+  "Labels":["rows of sky it reads","how bright a star has to be"],
+  "Scale":350
+}
