@@ -220,16 +220,19 @@ func TestSources(t *testing.T) {
 
 // TestTimeZeroDurationAndUnderscore
 //
-//	tests: Time
+//	tests: Script
 //	behaviour: a cue closed immediately by another picture stays at zero duration and accepts underscores
 //	added: 2026-12-29
 func TestTimeZeroDurationAndUnderscore(t *testing.T) {
 	script := "## 1. One\n\n[CARD card_one]\n\n[SHOW: x]\n\nabcd.\n\n[HOLD 4: quiet.]\n\n[CARD card_two]\n\nabcd."
-	got, err := Time(script, pace.Pace{Letter: 1})
+	blocks, got, err := Script(script, pace.Pace{Letter: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	const line = 4 + breath
+	if len(blocks) != 7 || blocks[0].Kind != "part" || blocks[1].Card != "card_one" || blocks[2].Kind != "show" || blocks[4].Kind != "hold" || blocks[4].Duration != 4 {
+		t.Fatalf("unexpected blocks: %+v", blocks)
+	}
 	if len(got.Cues) != 2 {
 		t.Fatalf("got %d cues, want 2: %+v", len(got.Cues), got.Cues)
 	}

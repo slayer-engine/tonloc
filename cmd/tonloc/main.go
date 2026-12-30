@@ -32,6 +32,7 @@ func tool() *pzm.Tool {
 		return tonloc.Narrate(context.Background(), a[0], a[1], a[2], a[3])
 	}))
 	t.Verb("review", 'r', "index MEDIA CAPTIONS NOTES OUT", "# review\n\ntonloc review MEDIA CAPTIONS NOTES OUT\n", "Example_review", facts, dispatch(4, func(_ pzm.Call, a []string) error { return tonloc.Review(a[0], a[1], a[2], a[3]) }))
+	t.Verb("prompt", 't', "teleprompter SCRIPT STYLE OUT", "# prompt\n\ntonloc prompt SCRIPT STYLE OUT [--deck DIR]\n", "Example_prompt", facts, dispatch(3, func(c pzm.Call, a []string) error { return tonloc.Prompt(a[0], a[1], c.Value("deck"), a[2]) }), pzm.Value("deck", verb.NoShort, "show card previews from a proof deck"))
 	t.Verb("index", 'i', "retime MAP WORDS OUT", "# index\n\ntonloc index MAP WORDS OUT [--edits FILE]\n", "Example_index", facts, dispatch(3, func(c pzm.Call, a []string) error { return tonloc.IndexEdits(a[0], a[1], c.Value("edits"), a[2]) }), pzm.Value("edits", verb.NoShort, "apply reproducible editorial caption corrections"))
 	t.Verb("pace", 'p', "measure WORDS", "# pace\n\ntonloc pace WORDS\n", "Example_pace", verb.NewFacts(verb.WritesTo("standard output"), verb.LeavesAlone, verb.ThisMachine, verb.NoOne, verb.FullCPU), dispatch(1, measure))
 	t.Verb("serve", 's', "review local media from CONFIG", "# serve\n\ntonloc serve CONFIG\n", "Example_serve", verb.NewFacts(verb.WritesTo("local feedback logs"), verb.Changes, verb.ThisMachine, verb.NoOne, verb.FullCPU), dispatch(1, serve))

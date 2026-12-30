@@ -31,6 +31,15 @@ type Timing struct {
 	Total float64
 }
 
+// Block is one ordered item in a script for teleprompter playback.
+type Block struct {
+	Kind     string  `json:"kind"`
+	At       float64 `json:"at"`
+	Duration float64 `json:"duration"`
+	Text     string  `json:"text"`
+	Card     string  `json:"card,omitempty"`
+}
+
 var cueLine = regexp.MustCompile(`^\[CARD ([a-z0-9][a-z0-9_-]*)\]$`)
 
 // holdLine is some seconds of quiet, on whatever is up.
@@ -42,7 +51,14 @@ const breath = 0.35
 
 // Time reads a script and says when everything in it happens.
 func Time(script string, p pace.Pace) (Timing, error) {
+	_, t, err := Script(script, p)
+	return t, err
+}
+
+// Script reads a script into ordered timed blocks alongside its cue timing.
+func Script(script string, p pace.Pace) ([]Block, Timing, error) {
 	var t Timing
+	var blocks []Block
 	open := false
 	change := func() {
 		if open {
@@ -55,33 +71,45 @@ func Time(script string, p pace.Pace) (Timing, error) {
 		switch {
 		case strings.HasPrefix(block, "## "):
 			change()
-			t.Parts = append(t.Parts, Part{Name: strings.TrimPrefix(block, "## "), At: t.Total})
+			name := strings.TrimPrefix(block, "## ")
+			t.Parts = append(t.Parts, Part{Name: name, At: t.Total})
+			blocks = append(blocks, Block{Kind: "part", At: t.Total, Text: name})
 		case len(t.Parts) == 0 || block == "---" || block == "":
 		case strings.HasPrefix(block, "[SHOW"):
 			change()
+			blocks = append(blocks, Block{Kind: "show", At: t.Total, Text: strings.Trim(block, "[]")})
 		case cueLine.MatchString(block):
 			change()
-			t.Cues = append(t.Cues, Cue{Card: cueLine.FindStringSubmatch(block)[1], At: t.Total})
+			id := cueLine.FindStringSubmatch(block)[1]
+			t.Cues = append(t.Cues, Cue{Card: id, At: t.Total})
+			blocks = append(blocks, Block{Kind: "card", At: t.Total, Card: id, Text: id})
 			open = true
 		case holdLine.MatchString(block):
-			quiet, err := strconv.Atoi(holdLine.FindStringSubmatch(block)[1])
+			m := holdLine.FindStringSubmatch(block)
+			quiet, err := strconv.Atoi(m[1])
 			if err != nil {
-				return t, err
+				return nil, t, err
 			}
+			at := t.Total
 			t.Total += float64(quiet)
 			if open {
 				t.Cues[len(t.Cues)-1].Quiet += float64(quiet)
 			}
+			note := strings.TrimSpace(strings.TrimPrefix(m[2], ":"))
+			blocks = append(blocks, Block{Kind: "hold", At: at, Duration: float64(quiet), Text: note})
 		case strings.HasPrefix(block, "[CARD"), strings.HasPrefix(block, "[HOLD"):
-			return t, fmt.Errorf("not a cue: %s", block)
+			return nil, t, fmt.Errorf("not a cue: %s", block)
 		case strings.HasPrefix(block, "["):
 		default:
-			t.Total += p.Of(block) + breath
+			dur := p.Of(block) + breath
+			at := t.Total
+			t.Total += dur
 			t.Parts[len(t.Parts)-1].Words += len(strings.Fields(block))
+			blocks = append(blocks, Block{Kind: "say", At: at, Duration: dur, Text: block})
 		}
 	}
 	change()
-	return t, nil
+	return blocks, t, nil
 }
 
 // Reads is how long a card has to be up to be read by somebody who is also

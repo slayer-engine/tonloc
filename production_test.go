@@ -606,6 +606,59 @@ func TestConformAnimatedReveal(t *testing.T) {
 	}
 }
 
+// TestPrompt
+//
+//	tests: Prompt, relURL
+//	behaviour: prompt writes a paced, escaped standalone teleprompter with verified card previews
+//	added: 2026-12-29
+func TestPrompt(t *testing.T) {
+	dir := t.TempDir()
+	deck := filepath.Join(dir, "proof#1")
+	if err := os.Mkdir(deck, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(deck, "card_one.png"), []byte("png"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	script := file(t, "script.md", "## 1. Intro\n\n[CARD card_one]\n\nHello </script><script>bad()</script>.\n\n[HOLD 3: beat]")
+	style := file(t, "style.json", `{"Pace":{"Letter":0.1,"Comma":0.1,"Sentence":0.2}}`)
+	out := filepath.Join(dir, "prompt.html")
+	if err := Prompt(script, style, deck, out); err != nil {
+		t.Fatal(err)
+	}
+	html, err := os.ReadFile(out)
+	if err != nil || bytes.Contains(html, []byte("</script><script>bad")) || !bytes.Contains(html, []byte("proof%231/card_one.png")) {
+		t.Fatalf("bad teleprompter html: %v", err)
+	}
+	if err := Prompt(script, style, deck, out); err == nil {
+		t.Fatal("overwrote existing prompter html")
+	}
+}
+
+// TestPromptReject
+//
+//	tests: Prompt
+//	behaviour: prompt refuses non-html paths, invalid pace, empty scripts and missing cards
+//	anti-test of: TestPrompt
+//	added: 2026-12-29
+func TestPromptReject(t *testing.T) {
+	dir := t.TempDir()
+	script := file(t, "s.md", "## 1. Intro\n\n[CARD missing_card]\n\nHello.")
+	style := file(t, "st.json", `{"Pace":{"Letter":0.1}}`)
+	if err := Prompt(script, style, "", filepath.Join(dir, "out.txt")); err == nil {
+		t.Fatal("accepted non-html output")
+	}
+	if err := Prompt(script, file(t, "badpace.json", `{"Pace":{"Letter":0}}`), "", filepath.Join(dir, "p1.html")); err == nil {
+		t.Fatal("accepted zero pace")
+	}
+	if err := Prompt(file(t, "nosec.md", "no heading"), style, "", filepath.Join(dir, "p2.html")); err == nil {
+		t.Fatal("accepted script without sections")
+	}
+	if err := Prompt(script, style, dir, filepath.Join(dir, "p3.html")); err == nil {
+		t.Fatal("accepted missing deck card")
+	}
+}
+
 // TestTimeline
 //
 //	tests: timeline, asset, readPlan, production.resolve, save
